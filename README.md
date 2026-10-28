@@ -133,7 +133,12 @@ api/_lib/server.js      Bike des Nutzers laden + Gemini-Aufruf (keine eigene Rou
 api/_lib/prompts.js     Prompt-Texte, nur serverseitig
 shared/catalog.js       Teile-Namen, Richtwerte, Umwandlung DB → App (Frontend & API)
 src/supabaseClient.js   Supabase-Client-Init fürs Frontend
-src/MotoWart.jsx        Hauptkomponente (Login + UI, wie Original-App)
+src/MotoWart.jsx        App-Rahmen: Login-Prüfung, Kopfzeile, Tabs
+src/useBikeData.js      Laden/Speichern von Bike, Verlauf und Intervallen
+src/lib.js              Fälligkeit berechnen, Formatierung, Foto-Upload
+src/i18n.js             Texte Deutsch/Englisch
+src/styles.css          Design-Tokens (Farben, Abstände) und alle Styles
+src/components/         Übersicht, Scan, Diagnose, Bike, Login, Icons
 src/main.jsx            React-Einstiegspunkt
 index.html              Vite-HTML-Grundgerüst
 vite.config.js          Vite-Konfiguration
