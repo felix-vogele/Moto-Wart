@@ -76,7 +76,7 @@ export default function MotoWart() {
 
   const tabs = [
     { id: "overview", label: t.tabOverview, icon: "gauge" },
-    { id: "scan", label: t.tabScan, icon: "camera", primary: true },
+    { id: "scan", label: t.tabScan, icon: "camera" },
     { id: "diagnose", label: t.tabDiagnose, icon: "stethoscope" },
     { id: "bike", label: t.tabBike, icon: "bike" },
   ];
@@ -128,17 +128,13 @@ export default function MotoWart() {
           {tabs.map((item) => (
             <button
               key={item.id}
-              className={`tab${item.primary ? " tab-scan" : ""}`}
+              className="tab"
               aria-current={tab === item.id ? "page" : undefined}
               onClick={() => setTab(item.id)}
             >
-              {item.primary ? (
-                <span className="tab-scan-btn">
-                  <Icon name={item.icon} size={24} />
-                </span>
-              ) : (
+              <span className="tab-icon">
                 <Icon name={item.icon} size={22} />
-              )}
+              </span>
               {item.label}
             </button>
           ))}
