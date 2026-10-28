@@ -49,6 +49,7 @@ Trage in `.env` die `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` ein.
    - `SUPABASE_ANON_KEY` (gleicher Wert wie oben)
    - `GEMINI_API_KEY` — dein kostenloser Gemini API-Key von aistudio.google.com/apikey
      (**nur** hier, nie mit `VITE_`-Prefix, sonst landet er im Frontend-Bundle!)
+   - `CRON_SECRET` — beliebiger langer Zufallswert, schützt `/api/keepalive`
 3. Deploy anstoßen. Die `/api/*`-Routen werden automatisch als Serverless
    Functions erkannt.
 
@@ -77,6 +78,14 @@ ein paar hundert pro Tag) — für den Eigenbedarf locker ausreichend, aber nich
 für viele gleichzeitige Nutzer gedacht. API-Key kostenlos erstellen unter
 [aistudio.google.com/apikey](https://aistudio.google.com/apikey), keine
 Kreditkarte nötig.
+
+## Supabase wach halten
+
+Im Gratis-Tarif pausiert Supabase ein Projekt nach 7 Tagen ohne Anfrage.
+Dagegen ruft ein Vercel-Cron (`crons` in `vercel.json`) jeden Tag um 06:00 UTC
+`/api/keepalive` auf, das einen Eintrag aus `bike_models` liest. Vercel schickt
+dabei `CRON_SECRET` als Bearer-Token mit; ohne passendes Secret antwortet die
+Route mit 401. Läufe stehen im Vercel-Dashboard unter *Settings → Cron Jobs*.
 
 ## Motorrad-Katalog pflegen
 
@@ -119,6 +128,7 @@ sind mit Richtwerten aus `DEFAULT_CUSTOM_INTERVALS` vorbelegt.
 supabase/schema.sql     Schema, RLS + Katalog-Daten (wiederholt ausführbar)
 api/scan-receipt.js     Serverless Function: Beleg-Foto → Gemini (Vision)
 api/symptom-check.js    Serverless Function: Symptom-Text → Gemini
+api/keepalive.js        Täglicher Cron-Ping, damit Supabase nicht pausiert
 api/_lib/server.js      Bike des Nutzers laden + Gemini-Aufruf (keine eigene Route)
 api/_lib/prompts.js     Prompt-Texte, nur serverseitig
 shared/catalog.js       Teile-Namen, Richtwerte, Umwandlung DB → App (Frontend & API)
@@ -127,7 +137,7 @@ src/MotoWart.jsx        Hauptkomponente (Login + UI, wie Original-App)
 src/main.jsx            React-Einstiegspunkt
 index.html              Vite-HTML-Grundgerüst
 vite.config.js          Vite-Konfiguration
-vercel.json             Region Frankfurt (fra1) + Laufzeitlimit der Functions (60 s)
+vercel.json             Region Frankfurt (fra1), Laufzeitlimit (60 s), täglicher Cron
 package.json            Abhängigkeiten
 .env.example            Vorlage für Umgebungsvariablen
 ```
