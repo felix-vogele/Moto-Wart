@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // ---- Übersetzungen ----
 export const T = {
   de: {

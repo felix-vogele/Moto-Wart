@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 import { useState } from "react";
 import { supabase } from "../supabaseClient";
 import Icon from "./Icon.jsx";

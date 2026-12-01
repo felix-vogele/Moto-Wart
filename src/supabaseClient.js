@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 import { createClient } from "@supabase/supabase-js";
 
 // Diese beiden Werte sind der "anon" Public-Key (kein Geheimnis) plus

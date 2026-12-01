@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // api/symptom-check.js
 // Läuft serverseitig (Vercel Serverless Function / Node runtime).
 // Nimmt eine Symptombeschreibung entgegen und gibt { text } zurück.

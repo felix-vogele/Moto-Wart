@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // Reine Hilfsfunktionen ohne React: Zahlen, Fälligkeit, Formatierung, Upload.
 import { supabase } from "./supabaseClient";
 import { PART_NAMES } from "../shared/catalog.js";

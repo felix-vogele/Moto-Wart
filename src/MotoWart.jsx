@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 import { useState, useEffect } from "react";
 import { supabase } from "./supabaseClient";
 import { T } from "./i18n.js";

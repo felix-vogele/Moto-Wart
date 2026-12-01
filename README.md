@@ -91,3 +91,10 @@ src/i18n.js             German/English texts
 src/components/         Overview, scan, diagnosis, bike, login, icons
 vercel.json             Region Frankfurt (fra1), 60 s timeout, daily cron
 ```
+
+---
+
+## © Copyright
+
+© 2026 Felix Vogele. All rights reserved.
+This code is public so it can be viewed as part of my portfolio. Copying, reusing or redistributing it, in whole or in part, is not allowed without my written permission. See [LICENSE](LICENSE).

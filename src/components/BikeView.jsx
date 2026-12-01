@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 import { PART_NAMES, PART_IDS } from "../../shared/catalog.js";
 import Icon from "./Icon.jsx";
 import LanguageToggle from "./LanguageToggle.jsx";

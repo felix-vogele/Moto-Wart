@@ -1,3 +1,4 @@
+-- MotoWart – © 2026 Felix Vogele. All rights reserved.
 -- ============================================================
 -- MotoWart – Supabase-Schema (Postgres)
 -- In Supabase: Dashboard -> SQL Editor -> diesen Inhalt einfügen -> Run

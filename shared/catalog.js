@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // Gemeinsame Definitionen für Frontend (src/) und Serverless Functions (api/).
 // Die Motorrad-Modelle und ihre Intervalle liegen in Supabase (Tabellen
 // bike_models und bike_model_parts, siehe supabase/schema.sql).

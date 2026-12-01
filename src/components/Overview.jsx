@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 import { useMemo, useState } from "react";
 import Icon, { PART_ICONS } from "./Icon.jsx";
 import {

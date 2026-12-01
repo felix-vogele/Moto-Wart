@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // api/_lib/prompts.js
 // Die Prompts werden ausschließlich hier gebaut. Der Client schickt nur
 // Rohdaten (Modell, km, Foto, Symptomtext) — so lässt sich die API nicht als

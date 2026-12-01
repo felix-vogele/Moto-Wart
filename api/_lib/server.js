@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // api/_lib/server.js
 // Gemeinsame Helfer für die Serverless Functions. Dateien in Ordnern mit
 // "_"-Prefix werden von Vercel nicht als eigene Route ausgeliefert.

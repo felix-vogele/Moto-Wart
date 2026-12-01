@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 export default function LanguageToggle({ lang, setLang }) {
   return (
     <div className="segmented" role="group" aria-label="Language">

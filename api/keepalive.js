@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // api/keepalive.js
 // Wird einmal täglich vom Vercel-Cron aufgerufen (siehe vercel.json), damit
 // das Supabase-Projekt im Gratis-Tarif nicht nach 7 Tagen ohne Anfrage pausiert.

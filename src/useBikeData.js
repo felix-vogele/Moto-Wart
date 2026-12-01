@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // Laden und Speichern von Katalog, Bike, eigenen Intervallen und Verlauf.
 // Die Ansichten bekommen nur Werte und Änderungsfunktionen — Supabase kennt nur dieser Hook.
 import { useState, useMemo, useRef, useEffect } from "react";

@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // Schlichte Strich-Icons als Inline-SVG (keine zusätzliche Bibliothek nötig).
 const PATHS = {
   gauge: (

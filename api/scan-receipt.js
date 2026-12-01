@@ -1,3 +1,7 @@
+/*
+ * MotoWart – © 2026 Felix Vogele. All rights reserved.
+ * https://github.com/felix-vogele/Moto-Wart
+ */
 // api/scan-receipt.js
 // Läuft serverseitig (Vercel Serverless Function / Node runtime).
 // Nimmt ein Beleg-Foto entgegen und gibt die erkannten Wartungsdaten als
