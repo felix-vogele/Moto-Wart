@@ -13,7 +13,8 @@ Personal project by Felix Vogele (October 2026), built with **Claude Code**. I p
 - **Receipt scan:** photo of a service receipt → AI extracts the services, date and mileage
 - **Service overview:** status and progress bars for oil, chain, brake fluid, valves and tyres
 - **Symptom check:** describe a problem in your own words and get possible causes
-- **User accounts:** sign-up and login; every user only sees their own data
+- **User accounts:** sign-up, login and account deletion; every user only sees their own data
+- **Several bikes per account**, each with its own mileage, intervals and history
 - **Bike catalog** with service intervals, or your own intervals for other models
 - **German / English** interface
 
@@ -39,7 +40,7 @@ Personal project by Felix Vogele (October 2026), built with **Claude Code**. I p
 
 ### 1. Create a Supabase project
 1. Create a new project on [supabase.com](https://supabase.com).
-2. Run `supabase/schema.sql` in the SQL editor. It creates the catalog (`bike_models`, `bike_model_parts`), the user tables (`bikes`, `custom_intervals`, `service_history`) and the RLS policies. The script can be run again safely to update an existing project.
+2. Run `supabase/schema.sql` in the SQL editor. It creates the catalog (`bike_models`, `bike_model_parts`), the user tables (`bikes`, `custom_intervals`, `service_history`), the RLS policies and the `delete_account()` function. The script can be run again safely to update an existing project.
 3. Copy the `Project URL` and the `anon public` key from *Project Settings → API*.
 
 ### 2. Local setup
@@ -69,7 +70,6 @@ vercel dev
 
 ## ⚠️ Known limitations
 
-- One bike per user
 - No rate limiting on the API routes yet
 - Gemini free tier: low request limits, and Google may use the content to improve its products. A public launch would need the paid tier.
 - Photos are resized to max. 1600 px before upload (Vercel request limit ~4.5 MB)
@@ -88,7 +88,7 @@ src/MotoWart.jsx        App shell: auth check, header, tabs
 src/useBikeData.js      Loading/saving bike, history and intervals
 src/lib.js              Due-date calculation, formatting, photo upload
 src/i18n.js             German/English texts
-src/components/         Overview, scan, diagnosis, bike, login, icons
+src/components/         Overview, scan, diagnosis, bikes, login, icons
 vercel.json             Region Frankfurt (fra1), 60 s timeout, daily cron
 ```
 

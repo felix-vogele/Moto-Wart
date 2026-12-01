@@ -73,10 +73,21 @@ export default function MotoWart() {
     setTab("overview");
   }
 
-  const { saveStatus, loaded, loadError, catalog, bikeRow } = data;
+  async function handleDeleteAccount() {
+    if (!window.confirm(t.deleteAccountConfirm)) return;
+    if (!(await data.deleteAccount())) {
+      window.alert(t.deleteAccountError);
+      return;
+    }
+    // Das Token gehört zu einem gelöschten Nutzer — nur lokal abmelden.
+    await supabase.auth.signOut({ scope: "local" });
+    setTab("overview");
+  }
+
+  const { saveStatus, loaded, loadError, bikeRow } = data;
   const saveLabel =
     saveStatus === "saving" ? t.saving : saveStatus === "saved" ? t.saved : saveStatus === "error" ? t.saveError : "";
-  const bikeLabel = catalog[bikeRow?.model_key]?.label ?? bikeRow?.custom_label ?? t.unnamedBike;
+  const bikeLabel = data.bikeLabelOf(bikeRow, t.unnamedBike);
 
   const tabs = [
     { id: "overview", label: t.tabOverview, icon: "gauge" },
@@ -109,10 +120,10 @@ export default function MotoWart() {
           <Overview t={t} lang={lang} data={data} bikeLabel={bikeLabel} onSetUpBike={() => setTab("bike")} />
         </section>
         <section hidden={tab !== "scan"}>
-          <ScanView key={resetCount} t={t} lang={lang} data={data} onDone={() => setTab("overview")} />
+          <ScanView key={`${resetCount}-${bikeRow?.id}`} t={t} lang={lang} data={data} onDone={() => setTab("overview")} />
         </section>
         <section hidden={tab !== "diagnose"}>
-          <DiagnoseView key={resetCount} t={t} lang={lang} data={data} />
+          <DiagnoseView key={`${resetCount}-${bikeRow?.id}`} t={t} lang={lang} data={data} />
         </section>
         <section hidden={tab !== "bike"}>
           <BikeView
@@ -123,6 +134,7 @@ export default function MotoWart() {
             email={session.user.email}
             onReset={handleReset}
             onLogout={() => supabase.auth.signOut()}
+            onDeleteAccount={handleDeleteAccount}
           />
         </section>
       </main>

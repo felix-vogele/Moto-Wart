@@ -20,7 +20,7 @@ export default async function handler(req, res) {
 
   // Nutzer muss eingeloggt sein, damit nicht jeder anonym auf Kosten
   // deines API-Keys scannen kann.
-  const { status, bike } = await loadUserBike(req);
+  const { status, bike } = await loadUserBike(req, req.body?.bikeId);
   if (!bike) {
     return res.status(status).json({ error: "Could not load bike" });
   }

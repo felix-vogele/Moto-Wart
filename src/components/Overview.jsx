@@ -4,6 +4,7 @@
  */
 import { useMemo, useState } from "react";
 import Icon, { PART_ICONS } from "./Icon.jsx";
+import BikeSwitcher from "./BikeSwitcher.jsx";
 import {
   buildSchedule,
   statusOf,
@@ -21,7 +22,7 @@ const STATUS_ORDER = ["due", "soon", "ok", "missing"];
 
 // Startseite: km-Stand, Zusammenfassung und alle Teile nach Dringlichkeit.
 export default function Overview({ t, lang, data, bikeLabel, onSetUpBike }) {
-  const { loaded, bikeRow, parts, history, updateBike, updateHistory } = data;
+  const { loaded, bikes, bikeRow, parts, history, updateBike, updateHistory } = data;
   const [openPart, setOpenPart] = useState(null);
   const today = useMemo(() => new Date(), []);
   const currentKm = bikeRow?.km ?? null;
@@ -40,6 +41,7 @@ export default function Overview({ t, lang, data, bikeLabel, onSetUpBike }) {
 
   return (
     <>
+      {bikes.length > 1 && <BikeSwitcher t={t} data={data} onAdded={onSetUpBike} />}
       <div className="card hero">
         <div className="hero-bike">
           {t.yourBike}

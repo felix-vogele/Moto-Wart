@@ -27,17 +27,22 @@ const BIKE_SELECT =
   "bike_models(label,bike_model_parts(part_id,every_km,every_months))," +
   "custom_intervals(part_id,every_km,every_months)";
 
-// Lädt das Motorrad des eingeloggten Nutzers mit dessen eigenem Token —
-// Row Level Security sorgt dafür, dass nur das eigene Bike zurückkommt.
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// Lädt ein Motorrad des eingeloggten Nutzers mit dessen eigenem Token —
+// Row Level Security sorgt dafür, dass nur eigene Bikes zurückkommen.
+// Ohne gültige bikeId wird das älteste Bike genommen.
 // Ein ungültiges Token lehnt Supabase mit 401 ab, damit ist das zugleich
 // die Login-Prüfung. Ergebnis: { status, bike? } mit
 // bike = { label, parts, km }.
-export async function loadUserBike(req) {
+export async function loadUserBike(req, bikeId) {
   const token = (req.headers.authorization || "").replace(/^Bearer /, "");
   if (!token) return { status: 401 };
 
   const res = await fetch(
-    `${process.env.SUPABASE_URL}/rest/v1/bikes?select=${encodeURIComponent(BIKE_SELECT)}&limit=1`,
+    `${process.env.SUPABASE_URL}/rest/v1/bikes?select=${encodeURIComponent(BIKE_SELECT)}` +
+      (typeof bikeId === "string" && UUID_RE.test(bikeId) ? `&id=eq.${bikeId}` : "") +
+      "&order=created_at.asc&limit=1",
     {
       headers: {
         Authorization: `Bearer ${token}`,

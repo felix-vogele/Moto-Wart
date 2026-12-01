@@ -67,19 +67,21 @@ on conflict (model_key, part_id) do update
 -- Nutzerdaten
 -- ------------------------------------------------------------
 
--- Ein Bike-Datensatz pro Nutzer. Entweder ein Katalog-Modell (model_key)
--- oder ein eigenes, nicht gelistetes Modell (model_key = null, Name in
--- custom_label, Intervalle in custom_intervals). Wer mehrere Motorräder
--- verwalten will, kann die unique-Constraint auf user_id entfernen.
+-- Beliebig viele Motorräder pro Nutzer. Jedes ist entweder ein Katalog-Modell
+-- (model_key) oder ein eigenes, nicht gelistetes Modell (model_key = null,
+-- Name in custom_label, Intervalle in custom_intervals).
 create table if not exists public.bikes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   model_key text,
   km integer,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  unique (user_id)
+  updated_at timestamptz not null default now()
 );
+
+-- Upgrade: früher war nur ein Bike pro Nutzer erlaubt
+alter table public.bikes drop constraint if exists bikes_user_id_key;
+create index if not exists bikes_user_id_idx on public.bikes (user_id, created_at);
 
 -- Upgrade älterer Installationen (dort war model_key Pflicht und ohne FK)
 alter table public.bikes alter column model_key drop not null;
@@ -209,3 +211,26 @@ drop trigger if exists service_history_set_updated_at on public.service_history;
 create trigger service_history_set_updated_at
   before update on public.service_history
   for each row execute function public.set_updated_at();
+
+-- ------------------------------------------------------------
+-- Konto löschen
+-- ------------------------------------------------------------
+-- Eingeloggte Nutzer dürfen nur ihr eigenes Konto löschen. Bikes, Intervalle
+-- und Verlauf verschwinden per "on delete cascade" automatisch mit.
+-- security definer ist nötig, weil normale Nutzer auth.users nicht ändern dürfen.
+create or replace function public.delete_account()
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'not authenticated';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+
+revoke all on function public.delete_account() from public, anon;
+grant execute on function public.delete_account() to authenticated;

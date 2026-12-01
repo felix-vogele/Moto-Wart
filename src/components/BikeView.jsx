@@ -5,18 +5,25 @@
 import { PART_NAMES, PART_IDS } from "../../shared/catalog.js";
 import Icon from "./Icon.jsx";
 import LanguageToggle from "./LanguageToggle.jsx";
+import BikeSwitcher from "./BikeSwitcher.jsx";
 import { toIntOrNull } from "../lib.js";
 
 // Wert im Modell-Dropdown für ein nicht gelistetes Modell mit eigenen Intervallen
 const CUSTOM_MODEL = "__custom";
 
 // Modell, eigene Intervalle und Konto-Einstellungen — braucht man selten.
-export default function BikeView({ t, lang, setLang, data, email, onReset, onLogout }) {
-  const { loaded, catalog, bikeRow, isCustom, intervals, selectModel, updateBike, updateInterval } = data;
+export default function BikeView({ t, lang, setLang, data, email, onReset, onLogout, onDeleteAccount }) {
+  const { loaded, catalog, bikes, bikeRow, isCustom, intervals, selectModel, updateBike, updateInterval } = data;
+
+  function handleDeleteBike() {
+    const name = data.bikeLabelOf(bikeRow, t.unnamedBike);
+    if (window.confirm(t.deleteBikeConfirm.replace("{name}", name))) data.deleteActiveBike();
+  }
 
   return (
     <>
-      <h1 className="view-title">{t.yourBike}</h1>
+      <h1 className="view-title">{t.myBikes}</h1>
+      <BikeSwitcher t={t} data={data} />
 
       <div className="card stack">
         <div>
@@ -61,6 +68,11 @@ export default function BikeView({ t, lang, setLang, data, email, onReset, onLog
             placeholder={t.kmPlaceholder}
           />
         </div>
+        {bikes.length > 1 && (
+          <button className="btn btn-danger" onClick={handleDeleteBike} disabled={!loaded}>
+            <Icon name="trash" size={18} /> {t.deleteBikeBtn}
+          </button>
+        )}
       </div>
 
       {isCustom && (
@@ -118,6 +130,9 @@ export default function BikeView({ t, lang, setLang, data, email, onReset, onLog
           <Icon name="logout" size={18} /> {t.logoutBtn}
         </button>
         <button className="btn btn-danger" onClick={onReset}>{t.resetLabel}</button>
+        <button className="btn btn-danger" onClick={onDeleteAccount}>
+          <Icon name="trash" size={18} /> {t.deleteAccountBtn}
+        </button>
       </div>
 
       <p className="muted" style={{ marginTop: 20 }}>{t.footerNote}</p>

@@ -9,7 +9,7 @@ import { imageToJpegBase64, postJson, formatDate } from "../lib.js";
 
 // Beleg fotografieren → Gemini liest Datum, km und Arbeiten aus → Verlauf wird eingetragen.
 export default function ScanView({ t, lang, data, onDone }) {
-  const { flushSaves, updateHistory } = data;
+  const { flushSaves, updateHistory, bikeRow } = data;
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState(null);
   const [scanSummary, setScanSummary] = useState(null);
@@ -19,6 +19,7 @@ export default function ScanView({ t, lang, data, onDone }) {
   async function handleFileSelected(e) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const bikeId = bikeRow?.id;
     setScanning(true);
     setScanError(null);
     setScanSummary(null);
@@ -30,7 +31,7 @@ export default function ScanView({ t, lang, data, onDone }) {
       await flushSaves();
       // Server liest Modell + Teile aus der DB, baut den Prompt und liefert
       // bereits geprüfte Felder zurück.
-      const parsed = await postJson("/api/scan-receipt", { base64, mediaType: "image/jpeg", lang });
+      const parsed = await postJson("/api/scan-receipt", { base64, mediaType: "image/jpeg", lang, bikeId });
 
       if (parsed.matchedParts.length === 0) {
         setScanError(t.scanErrorNoMatch);
@@ -38,7 +39,7 @@ export default function ScanView({ t, lang, data, onDone }) {
         const patch = {};
         if (parsed.serviceKm != null) patch.km = String(parsed.serviceKm);
         if (parsed.serviceDate) patch.date = parsed.serviceDate;
-        await Promise.all(parsed.matchedParts.map((partId) => updateHistory(partId, patch, { immediate: true })));
+        await Promise.all(parsed.matchedParts.map((partId) => updateHistory(partId, patch, { immediate: true, bikeId })));
         const names = parsed.matchedParts.map((id) => PART_NAMES[id]?.[lang]).filter(Boolean).join(", ");
         setScanSummary(
           `${t.scanFoundPrefix}: ${names} — ${

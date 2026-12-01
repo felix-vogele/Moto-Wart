@@ -17,7 +17,7 @@ export default async function handler(req, res) {
     return res.status(405).json({ error: "Method not allowed" });
   }
 
-  const { status, bike } = await loadUserBike(req);
+  const { status, bike } = await loadUserBike(req, req.body?.bikeId);
   if (!bike) {
     return res.status(status).json({ error: "Could not load bike" });
   }

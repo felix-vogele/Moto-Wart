@@ -185,6 +185,21 @@ textarea.input { resize: vertical; line-height: 1.5; }
 .part--ok { --status: var(--ok); }
 .part--missing { --status: var(--missing); }
 
+/* ---- Bike-Auswahl ---- */
+.bike-switcher {
+  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  margin: 4px -16px 12px; padding: 0 16px;
+}
+.bike-switcher::-webkit-scrollbar { display: none; }
+.bike-chip {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 0 14px; border-radius: 999px;
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2);
+  font-weight: 600; font-size: 13.5px; white-space: nowrap;
+}
+.bike-chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.bike-chip-add { border-style: dashed; background: transparent; }
+
 /* ---- Scan ---- */
 .dropzone {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;

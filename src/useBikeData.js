@@ -2,7 +2,7 @@
  * MotoWart – © 2026 Felix Vogele. All rights reserved.
  * https://github.com/felix-vogele/Moto-Wart
  */
-// Laden und Speichern von Katalog, Bike, eigenen Intervallen und Verlauf.
+// Laden und Speichern von Katalog, Motorrädern, eigenen Intervallen und Verlauf.
 // Die Ansichten bekommen nur Werte und Änderungsfunktionen — Supabase kennt nur dieser Hook.
 import { useState, useMemo, useRef, useEffect } from "react";
 import { supabase } from "./supabaseClient";
@@ -10,37 +10,62 @@ import { DEFAULT_CUSTOM_INTERVALS, toParts } from "../shared/catalog.js";
 import { toInputValue, toIntOrNull, toPositiveIntOrNull } from "./lib.js";
 
 const SAVE_DELAY_MS = 500;
+const ACTIVE_BIKE_KEY = "motowart-active-bike";
+const BIKE_FIELDS = "id, model_key, custom_label, km, created_at";
+
+// Zuletzt gewähltes Bike pro Gerät merken (Speicher kann fehlen, z.B. privater Modus).
+function loadActiveBikeId() {
+  try {
+    return localStorage.getItem(ACTIVE_BIKE_KEY);
+  } catch {
+    return null;
+  }
+}
+function storeActiveBikeId(id) {
+  try {
+    if (id) localStorage.setItem(ACTIVE_BIKE_KEY, id);
+    else localStorage.removeItem(ACTIVE_BIKE_KEY);
+  } catch {
+    // nur Komfort
+  }
+}
 
 export function useBikeData(session) {
   const [catalog, setCatalog] = useState({}); // { key: { label, parts } }
-  const [bikeRow, setBikeRow] = useState(null); // { id, model_key, custom_label, km }
-  const [history, setHistory] = useState({}); // { part_id: { km, date } }
-  const [intervals, setIntervals] = useState({}); // eigenes Modell: { part_id: { km, months } }
+  const [bikes, setBikes] = useState([]); // alle Bikes des Nutzers, älteste zuerst
+  const [activeId, setActiveId] = useState(null);
+  const [history, setHistory] = useState({}); // aktives Bike: { part_id: { km, date } }
+  const [intervals, setIntervals] = useState({}); // aktives Bike, eigenes Modell: { part_id: { km, months } }
 
-  const [loaded, setLoaded] = useState(false);
+  const [listLoaded, setListLoaded] = useState(false);
+  const [detailsFor, setDetailsFor] = useState(null); // Bike-ID, deren Verlauf/Intervalle geladen sind
   const [loadError, setLoadError] = useState(false);
   const [saveStatus, setSaveStatus] = useState(null);
   // Immer aktuelle Werte (auch zwischen zwei Renders), damit mehrere
   // Änderungen direkt hintereinander sich nicht gegenseitig überschreiben.
-  const bikeRef = useRef(null);
+  const bikesRef = useRef([]);
+  const activeIdRef = useRef(null);
+  activeIdRef.current = activeId;
   const historyRef = useRef({});
   const intervalsRef = useRef({});
   // Entprellte Speichervorgänge: { key: { timer, run } }
   const pendingSaves = useRef({});
 
-  // ---- Katalog, Bike, eigene Intervalle + Verlauf laden, sobald eingeloggt ----
+  function setBikesBoth(next) {
+    bikesRef.current = next;
+    setBikes(next);
+  }
+
+  // ---- Katalog + Liste der Bikes laden, sobald eingeloggt ----
   useEffect(() => {
     if (!session) return;
     let cancelled = false;
-    const fetchBike = () =>
-      supabase
-        .from("bikes")
-        .select("id, model_key, custom_label, km, custom_intervals(part_id, every_km, every_months)")
-        .eq("user_id", session.user.id)
-        .maybeSingle();
+    const fetchBikes = () =>
+      supabase.from("bikes").select(BIKE_FIELDS).eq("user_id", session.user.id).order("created_at");
 
     (async () => {
-      setLoaded(false);
+      setListLoaded(false);
+      setDetailsFor(null);
       setLoadError(false);
       try {
         const { data: models, error: catalogErr } = await supabase
@@ -51,43 +76,23 @@ export function useBikeData(session) {
         const c = {};
         for (const m of models) c[m.key] = { label: m.label, parts: toParts(m.bike_model_parts) };
 
-        let { data: bike, error: selectErr } = await fetchBike();
+        let { data: rows, error: selectErr } = await fetchBikes();
         if (selectErr) throw selectErr;
-        if (!bike) {
+        if (rows.length === 0) {
           const { error: insertErr } = await supabase
             .from("bikes")
             .insert({ user_id: session.user.id, model_key: models[0]?.key ?? null, km: null });
-          // Bei parallelem Insert (z.B. StrictMode) existiert das Bike schon — einfach neu laden.
-          if (insertErr) console.warn("bike insert", insertErr);
-          ({ data: bike } = await fetchBike());
+          if (insertErr) throw insertErr;
+          ({ data: rows } = await fetchBikes());
         }
-        if (!bike) throw new Error("bike missing");
-
-        const { data: rows, error: historyErr } = await supabase
-          .from("service_history")
-          .select("*")
-          .eq("bike_id", bike.id);
-        if (historyErr) throw historyErr;
+        if (!rows?.length) throw new Error("bike missing");
         if (cancelled) return;
 
-        const h = {};
-        for (const row of rows || []) {
-          h[row.part_id] = { km: toInputValue(row.km), date: row.service_date || "" };
-        }
-        const iv = {};
-        for (const row of bike.custom_intervals || []) {
-          iv[row.part_id] = { km: toInputValue(row.every_km), months: toInputValue(row.every_months) };
-        }
-        const { custom_intervals: _omit, ...bikeFields } = bike;
-
+        const stored = loadActiveBikeId();
         setCatalog(c);
-        bikeRef.current = bikeFields;
-        setBikeRow(bikeFields);
-        historyRef.current = h;
-        setHistory(h);
-        intervalsRef.current = iv;
-        setIntervals(iv);
-        setLoaded(true);
+        setBikesBoth(rows);
+        setActiveId(rows.some((b) => b.id === stored) ? stored : rows[0].id);
+        setListLoaded(true);
       } catch (err) {
         console.error("load error", err);
         if (!cancelled) setLoadError(true);
@@ -98,12 +103,54 @@ export function useBikeData(session) {
     };
   }, [session?.user?.id]);
 
+  // ---- Verlauf + eigene Intervalle des aktiven Bikes laden ----
+  useEffect(() => {
+    if (!activeId) return;
+    let cancelled = false;
+    storeActiveBikeId(activeId);
+    (async () => {
+      try {
+        const [historyRes, intervalsRes] = await Promise.all([
+          supabase.from("service_history").select("part_id, km, service_date").eq("bike_id", activeId),
+          supabase.from("custom_intervals").select("part_id, every_km, every_months").eq("bike_id", activeId),
+        ]);
+        if (historyRes.error) throw historyRes.error;
+        if (intervalsRes.error) throw intervalsRes.error;
+        if (cancelled) return;
+
+        const h = {};
+        for (const row of historyRes.data) {
+          h[row.part_id] = { km: toInputValue(row.km), date: row.service_date || "" };
+        }
+        const iv = {};
+        for (const row of intervalsRes.data) {
+          iv[row.part_id] = { km: toInputValue(row.every_km), months: toInputValue(row.every_months) };
+        }
+        historyRef.current = h;
+        setHistory(h);
+        intervalsRef.current = iv;
+        setIntervals(iv);
+        setDetailsFor(activeId);
+      } catch (err) {
+        console.error("load error", err);
+        if (!cancelled) setLoadError(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeId]);
+
+  const loaded = listLoaded && detailsFor === activeId;
+  const bikeRow = bikes.find((b) => b.id === activeId) ?? null;
+
   // ---- Speichern ----
   async function runSave(promise) {
     setSaveStatus("saving");
-    const { error: err } = await promise;
-    if (err) console.error("save error", err);
-    setSaveStatus(err ? "error" : "saved");
+    const res = await promise;
+    if (res.error) console.error("save error", res.error);
+    setSaveStatus(res.error ? "error" : "saved");
+    return res;
   }
 
   // Speichert nach kurzer Tipp-Pause; ein neuer Aufruf mit gleichem key
@@ -120,8 +167,8 @@ export function useBikeData(session) {
     pendingSaves.current[key] = entry;
   }
 
-  // Führt alle noch wartenden Speichervorgänge sofort aus — vor KI-Aufrufen,
-  // weil der Server Modell und km-Stand aus der Datenbank liest.
+  // Führt alle noch wartenden Speichervorgänge sofort aus — vor KI-Aufrufen
+  // (der Server liest Modell und km-Stand aus der Datenbank) und vor dem Bike-Wechsel.
   async function flushSaves() {
     const entries = Object.values(pendingSaves.current);
     pendingSaves.current = {};
@@ -134,29 +181,35 @@ export function useBikeData(session) {
     pendingSaves.current = {};
   }
 
+  function patchBikeLocally(id, patch) {
+    setBikesBoth(bikesRef.current.map((b) => (b.id === id ? { ...b, ...patch } : b)));
+  }
+
   function updateBike(patch) {
-    const next = { ...bikeRef.current, ...patch };
-    bikeRef.current = next;
-    setBikeRow(next);
-    scheduleSave("bike", () =>
-      runSave(
-        supabase
-          .from("bikes")
-          .update({ model_key: next.model_key, custom_label: next.custom_label, km: next.km })
-          .eq("id", next.id)
-      )
-    );
+    const id = activeId;
+    patchBikeLocally(id, patch);
+    scheduleSave(`bike:${id}`, () => {
+      const b = bikesRef.current.find((x) => x.id === id);
+      if (!b) return Promise.resolve();
+      return runSave(
+        supabase.from("bikes").update({ model_key: b.model_key, custom_label: b.custom_label, km: b.km }).eq("id", id)
+      );
+    });
   }
 
   // Ändert einen Verlaufseintrag. `patch` kann km und/oder date enthalten.
-  // `immediate` speichert sofort (z.B. nach einem Scan).
-  function updateHistory(partId, patch, { immediate = false } = {}) {
-    const entry = { ...(historyRef.current[partId] || {}), ...patch };
-    historyRef.current = { ...historyRef.current, [partId]: entry };
-    setHistory(historyRef.current);
-    const bikeId = bikeRef.current?.id;
+  // `immediate` speichert sofort (z.B. nach einem Scan). `bikeId` hält einen
+  // Scan beim Bike, für das er gestartet wurde, auch wenn inzwischen gewechselt wurde.
+  function updateHistory(partId, patch, { immediate = false, bikeId = activeIdRef.current } = {}) {
     if (!bikeId) return;
+    const isActive = bikeId === activeIdRef.current;
+    const entry = { ...((isActive && historyRef.current[partId]) || {}), ...patch };
+    if (isActive) {
+      historyRef.current = { ...historyRef.current, [partId]: entry };
+      setHistory(historyRef.current);
+    }
 
+    const key = `history:${bikeId}:${partId}`;
     const save = () =>
       runSave(
         supabase.from("service_history").upsert(
@@ -165,11 +218,11 @@ export function useBikeData(session) {
         )
       );
     if (immediate) {
-      clearTimeout(pendingSaves.current[`history:${partId}`]?.timer);
-      delete pendingSaves.current[`history:${partId}`];
+      clearTimeout(pendingSaves.current[key]?.timer);
+      delete pendingSaves.current[key];
       return save();
     }
-    scheduleSave(`history:${partId}`, save);
+    scheduleSave(key, save);
   }
 
   // Ändert ein eigenes Intervall. Sind km und Monate leer, wird das Teil
@@ -178,12 +231,12 @@ export function useBikeData(session) {
     const entry = { ...(intervalsRef.current[partId] || { km: "", months: "" }), ...patch };
     intervalsRef.current = { ...intervalsRef.current, [partId]: entry };
     setIntervals(intervalsRef.current);
-    const bikeId = bikeRef.current?.id;
+    const bikeId = activeId;
     if (!bikeId) return;
 
     const everyKm = toPositiveIntOrNull(entry.km);
     const everyMonths = toPositiveIntOrNull(entry.months);
-    scheduleSave(`interval:${partId}`, () =>
+    scheduleSave(`interval:${bikeId}:${partId}`, () =>
       runSave(
         everyKm == null && everyMonths == null
           ? supabase.from("custom_intervals").delete().eq("bike_id", bikeId).eq("part_id", partId)
@@ -208,8 +261,48 @@ export function useBikeData(session) {
     }
   }
 
+  // ---- Mehrere Bikes ----
+  async function selectBike(id) {
+    if (id === activeId) return;
+    await flushSaves();
+    historyRef.current = {};
+    setHistory({});
+    intervalsRef.current = {};
+    setIntervals({});
+    setActiveId(id);
+  }
+
+  async function addBike() {
+    await flushSaves();
+    const { data: row, error: err } = await runSave(
+      supabase
+        .from("bikes")
+        .insert({ user_id: session.user.id, model_key: Object.keys(catalog)[0] ?? null, km: null })
+        .select(BIKE_FIELDS)
+        .single()
+    );
+    if (err || !row) return false;
+    setBikesBoth([...bikesRef.current, row]);
+    setActiveId(row.id);
+    return true;
+  }
+
+  // Löscht das aktive Bike samt Verlauf und Intervallen (das letzte bleibt immer).
+  async function deleteActiveBike() {
+    const id = activeId;
+    if (!id || bikesRef.current.length < 2) return false;
+    await flushSaves();
+    const { error: err } = await runSave(supabase.from("bikes").delete().eq("id", id));
+    if (err) return false;
+    const rest = bikesRef.current.filter((b) => b.id !== id);
+    setBikesBoth(rest);
+    setActiveId(rest[0].id);
+    return true;
+  }
+
+  // Setzt das aktive Bike auf den Ausgangszustand zurück.
   async function resetAll() {
-    const bikeId = bikeRef.current?.id;
+    const bikeId = activeId;
     if (!bikeId) return;
     cancelSaves();
     const reset = { model_key: Object.keys(catalog)[0] ?? null, custom_label: null, km: null };
@@ -220,12 +313,23 @@ export function useBikeData(session) {
       supabase.from("bikes").update(reset).eq("id", bikeId),
     ]);
     setSaveStatus(results.some((r) => r.error) ? "error" : "saved");
-    bikeRef.current = { ...bikeRef.current, ...reset };
-    setBikeRow(bikeRef.current);
+    patchBikeLocally(bikeId, reset);
     historyRef.current = {};
     setHistory({});
     intervalsRef.current = {};
     setIntervals({});
+  }
+
+  // Löscht das ganze Konto inkl. aller Bikes (Datenbank-Funktion delete_account).
+  async function deleteAccount() {
+    cancelSaves();
+    const { error: err } = await supabase.rpc("delete_account");
+    if (err) {
+      console.error("delete account", err);
+      return false;
+    }
+    storeActiveBikeId(null);
+    return true;
   }
 
   const isCustom = loaded && !bikeRow?.model_key;
@@ -242,21 +346,32 @@ export function useBikeData(session) {
     );
   }, [isCustom, catalog, bikeRow?.model_key, intervals]);
 
+  // Anzeigename eines Bikes
+  function bikeLabelOf(b, fallback) {
+    return catalog[b?.model_key]?.label ?? b?.custom_label ?? fallback;
+  }
+
   return {
     loaded,
     loadError,
     saveStatus,
     catalog,
+    bikes,
     bikeRow,
     history,
     intervals,
     isCustom,
     parts,
+    bikeLabelOf,
     updateBike,
     updateHistory,
     updateInterval,
     selectModel,
+    selectBike,
+    addBike,
+    deleteActiveBike,
     flushSaves,
     resetAll,
+    deleteAccount,
   };
 }

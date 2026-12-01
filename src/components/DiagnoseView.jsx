@@ -7,7 +7,7 @@ import { postJson } from "../lib.js";
 
 // Symptom in eigenen Worten → KI-Einschätzung.
 export default function DiagnoseView({ t, lang, data }) {
-  const { flushSaves } = data;
+  const { flushSaves, bikeRow } = data;
   const [symptom, setSymptom] = useState("");
   const [checking, setChecking] = useState(false);
   const [result, setResult] = useState(null);
@@ -20,7 +20,7 @@ export default function DiagnoseView({ t, lang, data }) {
     setResult(null);
     try {
       await flushSaves();
-      const { text } = await postJson("/api/symptom-check", { symptom: symptom.trim(), lang });
+      const { text } = await postJson("/api/symptom-check", { symptom: symptom.trim(), lang, bikeId: bikeRow?.id });
       setResult(text);
     } catch (e) {
       setError(e.status === 503 ? t.aiBusy : t.symptomErrorGeneric);
