@@ -73,7 +73,7 @@ vercel dev
 - No rate limiting on the API routes yet
 - Gemini free tier: low request limits, and Google may use the content to improve its products. A public launch would need the paid tier.
 - Photos are resized to max. 1600 px before upload (Vercel request limit ~4.5 MB)
-- The catalog contains sample intervals for 3 models
+- The catalog contains 25 models; oil and valve intervals follow manufacturer data (partly via secondary sources), chain and tyre values are typical estimates
 
 ## 📂 Project structure
 ```
