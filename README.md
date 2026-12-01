@@ -1,148 +1,93 @@
-# MotoWart – Multi-User-Version
+# 🏍️ MotoWart – Motorcycle Maintenance Tracker
 
-Diese Version läuft **nicht** in der Claude-Artefakt-Umgebung, sondern als
-eigenständige Web-App mit echten Nutzerkonten. Architektur:
+A web app that keeps track of when your motorcycle needs its next service. Take a photo of a service receipt and AI reads the work done, the date and the mileage, so you don't have to type anything.
 
-- **Frontend**: React + Vite, spricht per `@supabase/supabase-js` direkt mit
-  Supabase (Login, Lesen/Schreiben der eigenen Daten — abgesichert per
-  Row Level Security, siehe `supabase/schema.sql`).
-- **Backend**: zwei kleine Vercel Serverless Functions (`api/scan-receipt.js`,
-  `api/symptom-check.js`), die als Proxy zur Google Gemini API dienen (kostenlose
-  Free-Tier-Stufe). Nur hier liegt der geheime `GEMINI_API_KEY`. Die Prompts
-  werden ausschließlich serverseitig gebaut (`api/_lib/prompts.js`) — der
-  Client schickt nur Foto bzw. Symptomtext; Modell, Wartungsintervalle und
-  km-Stand liest der Server mit dem Token des Nutzers selbst aus Supabase.
-  So lässt sich die API nicht als allgemeiner Gemini-Zugang missbrauchen.
-- **Datenbank/Auth**: Supabase (Postgres + Auth in einem, kostenloser Tarif
-  reicht für den Start).
+**Live demo:** [moto-wart.vercel.app](https://moto-wart.vercel.app/)
 
-## Setup
+Personal project by Felix Vogele (October 2026), built with **Claude Code**. I planned the features, reviewed and tested the AI's output and deployed the app myself.
 
-### 1. Supabase-Projekt anlegen
-1. Auf [supabase.com](https://supabase.com) ein neues Projekt erstellen.
-2. Im SQL Editor den Inhalt von `supabase/schema.sql` ausführen — legt
-   Katalog (`bike_models`, `bike_model_parts`) und Nutzerdaten (`bikes`,
-   `custom_intervals`, `service_history`) inkl. Row-Level-Security an.
-   **Bestehendes Projekt?** Einfach dieselbe Datei erneut ausführen — sie ist
-   wiederholbar und bringt ältere Installationen ohne Datenverlust auf den
-   aktuellen Stand.
-3. Unter *Project Settings → API* die `Project URL` und den `anon public`
-   Key kopieren.
-4. Unter *Authentication → Providers* ist E-Mail/Passwort standardmäßig
-   aktiv; für den Start reicht das (ggf. "Confirm email" in den Settings
-   deaktivieren, damit Testkonten sofort nutzbar sind).
+---
 
-### 2. Projekt lokal einrichten
+## ✨ Features
+
+- **Receipt scan:** photo of a service receipt → AI extracts the services, date and mileage
+- **Service overview:** status and progress bars for oil, chain, brake fluid, valves and tyres
+- **Symptom check:** describe a problem in your own words and get possible causes
+- **User accounts:** sign-up and login; every user only sees their own data
+- **Bike catalog** with service intervals, or your own intervals for other models
+- **German / English** interface
+
+## 🛠️ Tech stack
+
+- **Frontend:** React 18, Vite
+- **Backend:** Vercel Serverless Functions (Node.js)
+- **Database & auth:** Supabase (PostgreSQL with Row Level Security)
+- **AI:** Google Gemini API (vision for receipts, text for the symptom check)
+- **Hosting:** Vercel, with a daily cron job
+
+## 🔐 Architecture & security
+
+- The frontend talks to Supabase directly with the public anon key. Data access is protected by **Row Level Security** (`supabase/schema.sql`).
+- The secret `GEMINI_API_KEY` only exists in the serverless functions (`api/scan-receipt.js`, `api/symptom-check.js`), never in the browser.
+- Prompts are built on the server only (`api/_lib/prompts.js`). The client just sends the photo or symptom text, so the API can't be misused as a general Gemini proxy.
+- If a Gemini model is overloaded (429/503), times out or is gone (404), the server automatically falls back to the next model (`gemini-3.5-flash` → `gemini-3.5-flash-lite` → `gemini-3.1-flash-lite`). The list can be changed with the `GEMINI_MODELS` environment variable.
+- Supabase pauses free projects after 7 days without traffic. A daily Vercel cron calls `/api/keepalive`, protected by `CRON_SECRET`.
+
+---
+
+## 🚀 Setup
+
+### 1. Create a Supabase project
+1. Create a new project on [supabase.com](https://supabase.com).
+2. Run `supabase/schema.sql` in the SQL editor. It creates the catalog (`bike_models`, `bike_model_parts`), the user tables (`bikes`, `custom_intervals`, `service_history`) and the RLS policies. The script can be run again safely to update an existing project.
+3. Copy the `Project URL` and the `anon public` key from *Project Settings → API*.
+
+### 2. Local setup
 ```bash
 npm install
 cp .env.example .env
 ```
-Trage in `.env` die `VITE_SUPABASE_URL` und `VITE_SUPABASE_ANON_KEY` ein.
+Fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in `.env`.
 
-### 3. Bei Vercel deployen
-1. Repo zu GitHub pushen, dann auf [vercel.com](https://vercel.com) importieren
-   (erkennt Vite automatisch).
-2. In den Vercel *Project Settings → Environment Variables* eintragen:
-   - `VITE_SUPABASE_URL`
-   - `VITE_SUPABASE_ANON_KEY`
-   - `SUPABASE_URL` (gleicher Wert wie oben)
-   - `SUPABASE_ANON_KEY` (gleicher Wert wie oben)
-   - `GEMINI_API_KEY` — dein kostenloser Gemini API-Key von aistudio.google.com/apikey
-     (**nur** hier, nie mit `VITE_`-Prefix, sonst landet er im Frontend-Bundle!)
-   - `CRON_SECRET` — beliebiger langer Zufallswert, schützt `/api/keepalive`
-3. Deploy anstoßen. Die `/api/*`-Routen werden automatisch als Serverless
-   Functions erkannt.
+### 3. Deploy to Vercel
+1. Import the repository on [vercel.com](https://vercel.com) (Vite is detected automatically).
+2. Add these environment variables in *Project Settings → Environment Variables*:
+   - `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
+   - `SUPABASE_URL`, `SUPABASE_ANON_KEY` (same values)
+   - `GEMINI_API_KEY` – free key from [aistudio.google.com/apikey](https://aistudio.google.com/apikey) (**never** with a `VITE_` prefix, or it ends up in the browser bundle)
+   - `CRON_SECRET` – any long random value
+3. Deploy. The `/api/*` routes become serverless functions automatically.
 
-### 4. Lokal mit Backend testen
-`vite` allein kennt die `/api`-Routen nicht. Für lokale Tests mit Backend:
+### 4. Run locally with the backend
+`vite` alone doesn't know the `/api` routes, so use the Vercel CLI:
 ```bash
 npm install -g vercel
 vercel dev
 ```
-Das startet Frontend und Serverless Functions zusammen (Standard Port 3000).
 
-## Gemini-Modelle und Free-Tier
+---
 
-Der Server versucht die Modelle der Reihe nach: zuerst `gemini-3.5-flash`,
-bei Überlastung (429/503), Zeitüberschreitung (15 s) oder abgeschaltetem
-Modell (404) automatisch `gemini-3.5-flash-lite` und danach
-`gemini-3.1-flash-lite`. Die Lite-Modelle sind im Free-Tier meist auch dann
-erreichbar, wenn die großen Flash-Modelle überlastet sind. Die Liste lässt sich ohne
-Code-Änderung per Umgebungsvariable `GEMINI_MODELS` (kommagetrennt) ändern —
-z.B. wenn Google ein Modell abschaltet. Verfügbare Modelle zeigt
-`https://generativelanguage.googleapis.com/v1beta/models` (mit API-Key).
-Die Functions dürfen dafür bis zu 60 s laufen (`vercel.json`).
+## ⚠️ Known limitations
 
-Der kostenlose Gemini-Tarif hat niedrige Limits (wenige Anfragen pro Minute,
-ein paar hundert pro Tag) — für den Eigenbedarf locker ausreichend, aber nicht
-für viele gleichzeitige Nutzer gedacht. API-Key kostenlos erstellen unter
-[aistudio.google.com/apikey](https://aistudio.google.com/apikey), keine
-Kreditkarte nötig.
+- One bike per user
+- No rate limiting on the API routes yet
+- Gemini free tier: low request limits, and Google may use the content to improve its products. A public launch would need the paid tier.
+- Photos are resized to max. 1600 px before upload (Vercel request limit ~4.5 MB)
+- The catalog contains sample intervals for 3 models
 
-## Supabase wach halten
-
-Im Gratis-Tarif pausiert Supabase ein Projekt nach 7 Tagen ohne Anfrage.
-Dagegen ruft ein Vercel-Cron (`crons` in `vercel.json`) jeden Tag um 06:00 UTC
-`/api/keepalive` auf, das einen Eintrag aus `bike_models` liest. Vercel schickt
-dabei `CRON_SECRET` als Bearer-Token mit; ohne passendes Secret antwortet die
-Route mit 401. Läufe stehen im Vercel-Dashboard unter *Settings → Cron Jobs*.
-
-## Motorrad-Katalog pflegen
-
-Die Modelle liegen in Supabase:
-
-- `bike_models` — ein Eintrag pro Modell (`key`, z.B. `bmw-r1250gs`, und `label`)
-- `bike_model_parts` — je Modell und Teil das Intervall in km und/oder Monaten
-
-Neue Modelle entweder im Supabase *Table Editor* eintragen oder im Abschnitt
-„Katalog-Daten“ von `supabase/schema.sql` ergänzen und die Datei erneut
-ausführen. Erlaubte Teile sind die Schlüssel von `PART_NAMES` in
-`shared/catalog.js` (oil, chain, chain_replace, brake_fluid, valve, tires).
-Über die API kann niemand den Katalog ändern — nur lesen.
-
-Wer sein Modell nicht findet, wählt „Anderes Modell (eigene Intervalle)“ und
-trägt Name und Intervalle selbst ein (Tabelle `custom_intervals`). Die Felder
-sind mit Richtwerten aus `DEFAULT_CUSTOM_INTERVALS` vorbelegt.
-
-## Was hier bewusst vereinfacht ist
-
-- **Ein Bike pro Nutzer** (wie im Original-Prototyp). Für mehrere Motorräder
-  pro Konto: `unique(user_id)` in `supabase/schema.sql` entfernen und eine
-  kleine Bike-Auswahl im Frontend ergänzen.
-- **Kein Rate-Limiting** auf den API-Routen. Für Produktivbetrieb: z.B.
-  [Upstash Ratelimit](https://upstash.com/docs/redis/sdks/ratelimit-ts/overview)
-  in `api/scan-receipt.js` / `api/symptom-check.js` ergänzen, damit ein
-  einzelner Nutzer nicht unbegrenzt Gemini-Kosten verursachen kann.
-- **Gemini Free-Tier und Datenschutz**: Im kostenlosen Tarif darf Google die
-  Inhalte zur Produktverbesserung nutzen. Belege enthalten oft Name, Adresse
-  und Kennzeichen — für öffentlichen Betrieb den bezahlten Tarif verwenden.
-- **Bildgröße**: Vercel lässt nur ~4.5 MB pro Request zu. Das Frontend
-  verkleinert Fotos deshalb vor dem Upload auf max. 1600 px (JPEG).
-- **Passwort-Login** statt Magic-Link/Social-Login — Supabase Auth unterstützt
-  beides zusätzlich, falls gewünscht (`supabase.auth.signInWithOtp`, OAuth-Provider).
-- **Katalog-Daten** sind Beispielwerte für 3 Modelle — vor dem öffentlichen
-  Start mit Herstellerangaben abgleichen und erweitern.
-
-## Dateiübersicht
+## 📂 Project structure
 ```
-supabase/schema.sql     Schema, RLS + Katalog-Daten (wiederholt ausführbar)
-api/scan-receipt.js     Serverless Function: Beleg-Foto → Gemini (Vision)
-api/symptom-check.js    Serverless Function: Symptom-Text → Gemini
-api/keepalive.js        Täglicher Cron-Ping, damit Supabase nicht pausiert
-api/_lib/server.js      Bike des Nutzers laden + Gemini-Aufruf (keine eigene Route)
-api/_lib/prompts.js     Prompt-Texte, nur serverseitig
-shared/catalog.js       Teile-Namen, Richtwerte, Umwandlung DB → App (Frontend & API)
-src/supabaseClient.js   Supabase-Client-Init fürs Frontend
-src/MotoWart.jsx        App-Rahmen: Login-Prüfung, Kopfzeile, Tabs
-src/useBikeData.js      Laden/Speichern von Bike, Verlauf und Intervallen
-src/lib.js              Fälligkeit berechnen, Formatierung, Foto-Upload
-src/i18n.js             Texte Deutsch/Englisch
-src/styles.css          Design-Tokens (Farben, Abstände) und alle Styles
-src/components/         Übersicht, Scan, Diagnose, Bike, Login, Icons
-src/main.jsx            React-Einstiegspunkt
-index.html              Vite-HTML-Grundgerüst
-vite.config.js          Vite-Konfiguration
-vercel.json             Region Frankfurt (fra1), Laufzeitlimit (60 s), täglicher Cron
-package.json            Abhängigkeiten
-.env.example            Vorlage für Umgebungsvariablen
+supabase/schema.sql     Schema, RLS policies and catalog data
+api/scan-receipt.js     Serverless function: receipt photo → Gemini (vision)
+api/symptom-check.js    Serverless function: symptom text → Gemini
+api/keepalive.js        Daily cron ping so Supabase doesn't pause
+api/_lib/server.js      Loads the user's bike and calls Gemini
+api/_lib/prompts.js     Prompts (server only)
+shared/catalog.js       Part names, default intervals, DB → app mapping
+src/MotoWart.jsx        App shell: auth check, header, tabs
+src/useBikeData.js      Loading/saving bike, history and intervals
+src/lib.js              Due-date calculation, formatting, photo upload
+src/i18n.js             German/English texts
+src/components/         Overview, scan, diagnosis, bike, login, icons
+vercel.json             Region Frankfurt (fra1), 60 s timeout, daily cron
 ```
